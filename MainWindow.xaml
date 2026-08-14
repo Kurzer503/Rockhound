@@ -1,0 +1,207 @@
+<Window x:Class="Rockhound.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rockhound"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        Width="480"
+        MinWidth="480"
+        MinHeight="140"
+        Icon="Assets/AppIcon.ico"
+        FontFamily="Consolas"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <!-- All FontSize values below were bumped 20% for readability testing
+             (Dirk: "can we do it manually by 20% for the next round?"). If it
+             needs reverting, the ORIGINAL sizes were: 9->10.8, 10->12,
+             10.5->12.6, 11->13.2, 12->14.4, 13->15.6 (i.e. divide any current
+             FontSize by 1.2 to get the original back). Applies to matching
+             FontSize values in MainWindow.xaml.cs's context-menu code too. -->
+        <SolidColorBrush x:Key="AccentBrush" Color="#C98A4B"/>
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#CDD6DD"/>
+        <SolidColorBrush x:Key="TextMutedBrush" Color="#454E54"/>
+        <SolidColorBrush x:Key="TextDimBrush" Color="#7D868C"/>
+        <SolidColorBrush x:Key="HairlineBrush" Color="#1AFFFFFF"/>
+        <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#F0101418"/>
+        <SolidColorBrush x:Key="BorderBrushRes" Color="#14FFFFFF"/>
+    </Window.Resources>
+
+    <!-- Drag (MouseLeftButtonDown) is wired here on RootBorder now, not on
+         the Window as it was before - matching where the right-click handler
+         already lives. In Gaming Mode, right-click opened the menu anywhere
+         on the panel just fine, but left-click-drag only worked directly on
+         top of text - the one structural difference was that the drag
+         handler had to bubble one extra step further (past RootBorder up to
+         Window) to fire, while right-click's handler is right here. Moving
+         drag down to the same element removes that asymmetry. -->
+    <Border x:Name="RootBorder"
+            Background="{DynamicResource PanelBackgroundBrush}"
+            BorderBrush="{DynamicResource BorderBrushRes}"
+            BorderThickness="1"
+            CornerRadius="8"
+            MouseLeftButtonDown="Root_MouseLeftButtonDown"
+            MouseRightButtonUp="RootBorder_MouseRightButtonUp">
+        <!-- Outer wrapper is a single-cell Grid (no row/column defs), so it
+             always stretches to RootBorder's FULL actual size. The resize
+             grips below are siblings of ContentGrid here, not children of
+             it - anchoring them to THIS grid's Right/Bottom means they track
+             the window's true edges. (They used to live inside ContentGrid,
+             whose rows are all "Auto" - once the window was manually resized
+             taller than its natural content, the leftover space wasn't
+             claimed by any row, so RowSpan-anchored children stayed pinned
+             to the bottom of the *content*, not the window - which is why
+             the resize grip visually drifted away from the real corner and
+             the edge/corner hit zones ended up overlapping.) -->
+        <Grid>
+        <Grid x:Name="ContentGrid">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- ===================== TITLE BAR ===================== -->
+            <Border Grid.Row="0" Padding="10,7" BorderThickness="0,0,0,1" BorderBrush="{StaticResource HairlineBrush}">
+                <TextBlock x:Name="TitleText" Text="ROCKHOUND" Foreground="{StaticResource AccentBrush}"
+                           FontSize="15.6" FontWeight="Bold" Cursor="SizeAll">
+                    <TextBlock.Effect>
+                        <DropShadowEffect ShadowDepth="0" BlurRadius="0" Opacity="0"/>
+                    </TextBlock.Effect>
+                </TextBlock>
+            </Border>
+
+            <!-- ===================== SEARCH BLOCK ===================== -->
+            <!-- A Grid (not a StackPanel) so every row - search box, result
+                 panel, no-match text - is guaranteed the SAME full width as
+                 a Grid row/column, rather than each auto-sizing to its own
+                 content width the way StackPanel children can. That's what
+                 was making the search-result box look narrower than the
+                 search bar above it. -->
+            <Border Grid.Row="1" Padding="10,8" BorderThickness="0,0,0,1" BorderBrush="{StaticResource HairlineBrush}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <!-- Scan IDs top out around 5-6 digits, so the box never
+                             fills anywhere close to its own right edge - CLEAR
+                             just overlays that empty space rather than needing
+                             its own reserved column. -->
+                        <TextBox x:Name="SearchInput"
+                                 Background="#0A0D10" Foreground="{StaticResource TextPrimaryBrush}"
+                                 BorderBrush="#17FFFFFF" BorderThickness="1"
+                                 FontFamily="Consolas" FontSize="15.6"
+                                 Padding="7,5,56,5" CaretBrush="{StaticResource AccentBrush}"
+                                 TextChanged="SearchInput_TextChanged"
+                                 IsReadOnly="False"/>
+                        <TextBlock x:Name="SearchPlaceholder" Text="Input scan ID number"
+                                   Foreground="{StaticResource TextMutedBrush}" FontSize="15.6"
+                                   Margin="9,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBlock x:Name="ClearButton" Text="CLEAR"
+                                   Foreground="{StaticResource TextDimBrush}" FontSize="13.2"
+                                   Margin="0,0,10,0" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   Cursor="Hand" Visibility="Collapsed"
+                                   MouseLeftButtonUp="ClearButton_MouseLeftButtonUp"/>
+                    </Grid>
+
+                    <!-- One scan number can genuinely belong to more than one
+                         ore/category (28,000 is both ROC Mineables 7x and
+                         Salvage 14x) - ItemsControl so every match that shares
+                         the typed number gets its own row here, not just the
+                         single closest one. Rows built in RenderSearchResults(). -->
+                    <Border x:Name="SearchResultPanel" Grid.Row="1" Margin="0,6,0,0" Padding="7,5"
+                            Background="#08FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1"
+                            CornerRadius="4" Visibility="Collapsed">
+                        <ItemsControl x:Name="SearchResultList"/>
+                    </Border>
+                    <TextBlock x:Name="SearchNoMatch" Grid.Row="2" Text="no match" Margin="0,6,0,0"
+                               Foreground="{StaticResource TextMutedBrush}" FontStyle="Italic" FontSize="13.2"
+                               Visibility="Collapsed"/>
+                </Grid>
+            </Border>
+
+            <!-- ===================== TRACKED LIST ===================== -->
+            <Grid Grid.Row="2">
+                <ScrollViewer x:Name="BodyScroll" MaxHeight="320" VerticalScrollBarVisibility="Auto" Padding="4,6">
+                    <StackPanel>
+                        <TextBlock x:Name="PlaceholderText" TextAlignment="Center" TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextMutedBrush}" FontSize="13.2" Margin="8,10,8,8">
+                            <Run Text="no ores tracked"/>
+                            <LineBreak/>
+                            <Run Text="right-click to add some"/>
+                        </TextBlock>
+                        <ItemsControl x:Name="TrackedList"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- ===================== LEGEND ===================== -->
+            <Border Grid.Row="3" Padding="10,7" BorderThickness="0,1,0,0" BorderBrush="{StaticResource HairlineBrush}">
+                <WrapPanel x:Name="LegendPanel"/>
+            </Border>
+
+            <!-- ===================== FOOTER ===================== -->
+            <Grid Grid.Row="4" Margin="10,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="FooterTrackedText" Grid.Column="0" FontSize="12.6" Foreground="{StaticResource TextMutedBrush}">
+                    <Run x:Name="TrackedCountText" Text="0" Foreground="{StaticResource TextMutedBrush}"/>
+                    <Run Text=" tracked"/>
+                </TextBlock>
+                <TextBlock x:Name="VersionText" Grid.Column="1" Text="v1.0.0" FontSize="12.6"
+                           Foreground="{StaticResource TextMutedBrush}"/>
+            </Grid>
+        </Grid>
+
+        <!-- ===================== RESIZE EDGES/CORNER ==========================
+             Top and left never move - only Width/Height change, anchored at the
+             window's own top-left, so resizing never shifts the widget's position.
+             Right edge = width only, bottom edge = height only, corner = both.
+             These are siblings of ContentGrid in the outer single-cell Grid above,
+             so Right/Bottom alignment tracks the window's actual edges even after
+             a manual resize - see the comment on the outer Grid.
+
+             Background is "#01000000" (alpha=1), NOT Brushes.Transparent
+             (alpha=0) - same reasoning as ApplyGamingMode's panel swap. This
+             window is AllowsTransparency="True", so Windows' own per-pixel-
+             alpha click routing (separate from WPF's element hit-testing)
+             only delivers clicks to pixels with non-zero alpha; these grips
+             sit on top of the panel in Gaming Mode too, and a true alpha=0
+             patch here could contribute to the exact "only clickable on top
+             of text" symptom Gaming Mode already had to work around once. -->
+        <Border x:Name="RightEdgeGrip" Width="6"
+                HorizontalAlignment="Right" Background="#01000000" Cursor="SizeWE"
+                MouseLeftButtonDown="RightEdgeGrip_MouseLeftButtonDown"
+                MouseMove="EdgeGrip_MouseMove"
+                MouseLeftButtonUp="EdgeGrip_MouseLeftButtonUp"/>
+
+        <Border x:Name="BottomEdgeGrip" Height="6"
+                VerticalAlignment="Bottom" Background="#01000000" Cursor="SizeNS"
+                MouseLeftButtonDown="BottomEdgeGrip_MouseLeftButtonDown"
+                MouseMove="EdgeGrip_MouseMove"
+                MouseLeftButtonUp="EdgeGrip_MouseLeftButtonUp"/>
+
+        <Border x:Name="ResizeGrip" Width="16" Height="16"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Background="#01000000" Cursor="SizeNWSE"
+                MouseLeftButtonDown="CornerGrip_MouseLeftButtonDown"
+                MouseMove="EdgeGrip_MouseMove"
+                MouseLeftButtonUp="EdgeGrip_MouseLeftButtonUp">
+            <Path Stroke="#38FFFFFF" StrokeThickness="1.4" Data="M4,15 L15,4 M8,15 L15,8 M12,15 L15,12"/>
+        </Border>
+        </Grid>
+    </Border>
+</Window>

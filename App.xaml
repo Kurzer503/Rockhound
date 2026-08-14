@@ -1,0 +1,15 @@
+<Application x:Class="Rockhound.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <!-- v1.1.0: StartupUri removed - App.xaml.cs now constructs BOTH
+         MainWindow and the new ControllerWindow by hand (sharing one
+         AppConfig instance between them) and wires the Tab/Ctrl+R hotkeys.
+         OnExplicitShutdown means Hide()-ing either window (the normal
+         hotkey-toggle behavior) never triggers app exit - only an explicit
+         Application.Current.Shutdown() call does (MainWindow's right-click
+         Exit, the Controller's Exit button, its Save-triggered restart, and
+         the auto-update flow all already call this). -->
+    <Application.Resources>
+    </Application.Resources>
+</Application>

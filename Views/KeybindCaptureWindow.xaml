@@ -1,0 +1,33 @@
+<Window x:Class="Rockhound.Views.KeybindCaptureWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Set Keybind"
+        Width="360" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        Background="#101418"
+        Foreground="#CDD6DD"
+        FontFamily="Consolas"
+        Topmost="True">
+    <Border BorderBrush="#2C2F36" BorderThickness="1" CornerRadius="10" Padding="18">
+        <StackPanel>
+            <TextBlock x:Name="TitleText" Text="Set Controller Keybind" FontSize="14" FontWeight="Bold" Margin="0,0,0,4" Foreground="#E4E9ED" />
+            <TextBlock x:Name="SubText" Text="Press a key or combination, then Save." FontSize="11.5" Foreground="#7D868C"
+                       TextWrapping="Wrap" Margin="0,0,0,14" />
+
+            <Border x:Name="CaptureBox" Background="#14161A" BorderBrush="#2C2F36" BorderThickness="1"
+                    CornerRadius="7" MinHeight="42" Margin="0,0,0,14" Padding="6">
+                <TextBlock x:Name="CaptureLabel" Text="Press keys…" Foreground="#7D868C" FontSize="11.5"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="CancelButton" Content="Cancel" Padding="9,5" Margin="0,0,8,0"
+                        Background="#1E2025" Foreground="#CDD6DD" BorderBrush="#2C2F36" Click="CancelButton_Click" />
+                <Button x:Name="SaveButton" Content="Save" Padding="9,5"
+                        Background="#C98A4B" Foreground="#14100a" FontWeight="Bold" BorderBrush="#C98A4B" Click="SaveButton_Click" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

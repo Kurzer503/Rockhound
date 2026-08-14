@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Needed for the Controller's color swatches (System.Windows.Forms.
+         ColorDialog - WPF has no built-in color picker). Added in v1.1.0
+         alongside the ImplicitUsings fix directly below - see that comment
+         before ever touching either of these two lines together. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Rockhound</AssemblyName>
+    <RootNamespace>Rockhound</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+
+    <!-- Keep this in sync with MainWindow.xaml.cs's AppVersion constant and
+         README.txt's version line/VERSION HISTORY - UpdateService compares
+         AppVersion against GitHub release tags to decide whether to
+         self-update, so drift between these silently breaks update-checking
+         rather than crashing. -->
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
+
+    <!-- Portable single-file publish, same convention as the rest of the family -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <!--
+    UseWPF + UseWindowsForms together make the SDK implicitly global-`using`
+    BOTH System.Windows.Forms/System.Drawing AND the WPF namespaces at once.
+    Every WPF type that happens to share a name with a WinForms/GDI+ type
+    (Application, Point, MouseEventArgs, Color, ...) then becomes an
+    ambiguous bare reference everywhere in the project - this is the exact
+    CS0104 pile Pineapple Simulator hit and worked around by disabling
+    ImplicitUsings entirely. Doing that here would be riskier - this
+    project's files already assume ImplicitUsings is on and don't carry
+    full explicit `using` blocks. ZERO solved the same conflict more
+    surgically: leave ImplicitUsings on, just remove the two colliding
+    auto-imports from the implicit list. The handful of genuinely-needed
+    WinForms/GDI+ types (ColorDialog, Screen if ever needed, etc.) stay
+    reachable via their own explicit `using` or full qualification, same
+    pattern ZERO's ControllerWindow.xaml.cs already uses for its
+    System.Windows.Forms.ColorDialog calls.
+  -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Also embeds AppIcon.ico as a WPF resource so MainWindow.xaml's
+         Icon="Assets/AppIcon.ico" can find it at runtime - separate
+         mechanism from ApplicationIcon above, which only sets the .exe
+         file's own icon. -->
+    <Resource Include="Assets\AppIcon.ico" />
+  </ItemGroup>
+
+</Project>
